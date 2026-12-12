@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>Webhook Sender</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; background:#0d0f14; color:#f4f5f7; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; display:grid; place-items:center; padding:24px; background:radial-gradient(ellipse at 50% 0%,#252b42 0%,#0d0f14 55%); }
+    .panel { width:min(100%,560px); padding:30px; border:1px solid #2c3140; border-radius:20px; background:#151821; box-shadow:0 24px 80px #0008; }
+    .tag { display:inline-flex; gap:8px; align-items:center; color:#aab4ff; background:#242943; border:1px solid #343d68; padding:6px 10px; border-radius:99px; font-size:12px; font-weight:700; letter-spacing:.04em; }
+    h1 { margin:18px 0 8px; font-size:30px; letter-spacing:-.04em; }
+    .sub { margin:0 0 26px; color:#9ba2b3; line-height:1.55; }
+    label { display:block; margin:18px 0 8px; color:#dfe2eb; font-size:13px; font-weight:650; }
+    input,textarea { width:100%; border:1px solid #343a49; border-radius:11px; padding:13px 14px; background:#0e1118; color:#f4f5f7; font:inherit; outline:none; }
+    input:focus,textarea:focus { border-color:#8490ff; box-shadow:0 0 0 3px #8490ff22; }
+    textarea { min-height:145px; resize:vertical; line-height:1.5; }
+    .count { text-align:right; color:#7f8798; font-size:12px; margin-top:6px; }
+    button { width:100%; margin-top:20px; padding:14px; border:0; border-radius:11px; background:#6878f5; color:white; font:inherit; font-weight:750; cursor:pointer; transition:.15s; }
+    button:hover { background:#7b89ff; transform:translateY(-1px); }
+    button:disabled { opacity:.55; cursor:wait; transform:none; }
+    #status { min-height:22px; margin:14px 0 0; font-size:13px; color:#aab4c7; }
+    .note { margin-top:22px; padding-top:17px; border-top:1px solid #2c3140; color:#858da0; font-size:12px; line-height:1.6; }
+    code { color:#c5cbff; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <div class="tag">● RUST POWERED</div>
+    <h1>Webhook Sender</h1>
+    <p class="sub">Compose a message and send it to your Discord channel through a webhook.</p>
+    <form id="sender">
+      <label for="webhook">Discord webhook URL</label>
+      <input id="webhook" type="password" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" required>
+      <label for="message">Message</label>
+      <textarea id="message" maxlength="2000" placeholder="Write your message..." required></textarea>
+      <div class="count"><span id="length">0</span> / 2000</div>
+      <button id="send" type="submit">Send message</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+    <div class="note">Your webhook URL is sent only to this local Rust app and is not saved. One message per click, a 5-second cooldown, and mass mentions are disabled. Keep your webhook URL private.</div>
+  </main>
+  <script>
+    const form = document.querySelector('#sender');
+    const message = document.querySelector('#message');
+    const length = document.querySelector('#length');
+    const button = document.querySelector('#send');
+    const status = document.querySelector('#status');
+    message.addEventListener('input', () => length.textContent = message.value.length);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      status.textContent = 'Sending...';
+      try {
+        const response = await fetch('/send', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({webhook_url: document.querySelector('#webhook').value, message: message.value})
+        });
+        const result = await response.json();
+        status.textContent = result.message;
+        status.style.color = result.ok ? '#8ce0ad' : '#ff9a9a';
+        if (result.ok) message.value = '';
+        length.textContent = message.value.length;
+      } catch (_) {
+        status.textContent = 'Could not contact the local Rust app.';
+        status.style.color = '#ff9a9a';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
